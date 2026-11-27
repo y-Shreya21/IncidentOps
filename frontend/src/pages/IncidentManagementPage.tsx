@@ -179,42 +179,50 @@ export const IncidentManagementPage: React.FC<Props> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800 text-xs">
-              {filtered.map((inc) => (
-                <tr
-                  key={inc.incident_id}
-                  className="hover:bg-slate-850/50 transition cursor-pointer"
-                  onClick={() => onSelectIncident(inc.incident_id)}
-                >
-                  <td className="py-3 px-3 font-mono font-medium text-blue-400">{inc.incident_id}</td>
-                  <td className="py-3 px-3 font-medium text-white">{inc.service}</td>
-                  <td className="py-3 px-3 text-slate-300 max-w-xs truncate">{inc.symptom}</td>
-                  <td className="py-3 px-3">
-                    <span
-                      className={`px-2 py-0.5 rounded font-semibold uppercase ${
-                        inc.severity === 'critical'
-                          ? 'bg-red-950 text-red-300'
-                          : inc.severity === 'high'
-                          ? 'bg-amber-950 text-amber-300'
-                          : 'bg-blue-950 text-blue-300'
-                      }`}
-                    >
-                      {inc.severity}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3 capitalize text-slate-300">{inc.status}</td>
-                  <td className="py-3 px-3">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectIncident(inc.incident_id);
-                      }}
-                      className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded text-xs"
-                    >
-                      Inspect
-                    </button>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-6 text-center text-slate-500">
+                    No incidents recorded or matching current filters.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filtered.map((inc) => (
+                  <tr
+                    key={inc.incident_id}
+                    className="hover:bg-slate-850/50 transition cursor-pointer"
+                    onClick={() => onSelectIncident(inc.incident_id)}
+                  >
+                    <td className="py-3 px-3 font-mono font-medium text-blue-400">{inc.incident_id}</td>
+                    <td className="py-3 px-3 font-medium text-white">{inc.service}</td>
+                    <td className="py-3 px-3 text-slate-300 max-w-xs truncate">{inc.symptom}</td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded font-semibold uppercase ${
+                          inc.severity === 'critical'
+                            ? 'bg-red-950 text-red-300'
+                            : inc.severity === 'high'
+                            ? 'bg-amber-950 text-amber-300'
+                            : 'bg-blue-950 text-blue-300'
+                        }`}
+                      >
+                        {inc.severity}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 capitalize text-slate-300">{inc.status}</td>
+                    <td className="py-3 px-3">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectIncident(inc.incident_id);
+                        }}
+                        className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded text-xs"
+                      >
+                        Inspect
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
