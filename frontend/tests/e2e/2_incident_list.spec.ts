@@ -92,7 +92,7 @@ test.describe('Scenario 2: Incident List & Empty/Loading States', () => {
 
     // 2. Clear search and filter by severity: select 'High'
     await searchInput.fill('');
-    const severitySelect = page.locator('select').nth(2); // In right filter bar
+    const severitySelect = page.locator('select:has(option[value="all"])').first();
     await severitySelect.selectOption('high');
 
     // Verify only INC-SEARCH-02 remains visible
@@ -101,6 +101,8 @@ test.describe('Scenario 2: Incident List & Empty/Loading States', () => {
 
     // 3. Search for a non-existent incident
     await searchInput.fill('non-existent-service-query');
+    await expect(page.locator('td:has-text("INC-SEARCH-01")')).not.toBeVisible();
+    await expect(page.locator('td:has-text("INC-SEARCH-02")')).not.toBeVisible();
     await expect(
       page.getByText('No incidents recorded or matching current filters.')
     ).toBeVisible();

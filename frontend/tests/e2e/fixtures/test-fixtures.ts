@@ -132,14 +132,29 @@ export async function setupApiRoutes(page: Page, options: SetupApiOptions = {}) 
       return;
     }
 
+    let reqUsername = username;
+    let reqRole = role;
+    try {
+      const postData = route.request().postDataJSON();
+      if (postData?.username) {
+        reqUsername = postData.username;
+        if (reqUsername === 'admin') reqRole = 'Administrator';
+        else if (reqUsername === 'stakeholder') reqRole = 'Stakeholder';
+        else if (reqUsername === 'sre') reqRole = 'SREEngineer';
+        else reqRole = 'IncidentResponder';
+      }
+    } catch {
+      // keep default fallback
+    }
+
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        access_token: `mock-jwt-token-for-${role.toLowerCase()}`,
+        access_token: `mock-jwt-token-for-${reqRole.toLowerCase()}`,
         token_type: 'bearer',
-        username: username,
-        role: role,
+        username: reqUsername,
+        role: reqRole,
         expires_in_minutes: 1440,
       }),
     });

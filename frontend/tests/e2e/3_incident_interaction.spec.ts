@@ -24,7 +24,7 @@ test.describe('Scenario 3: Incident Interaction & Multi-Agent Details Inspection
 
     // 2. Verify active tab switches to Agent War-Room and incident banner displays correct details
     await expect(page.locator('span:has-text("INC-INTERACT-001")').first()).toBeVisible();
-    await expect(page.locator('span:has-text("Service: payment-api")').first()).toBeVisible();
+    await expect(page.locator('p:has-text("Service:")')).toContainText('payment-api');
 
     // 3. Verify Agent cards appear in War-Room
     await expect(page.getByText('Alert Agent').first()).toBeVisible();
@@ -41,22 +41,24 @@ test.describe('Scenario 3: Incident Interaction & Multi-Agent Details Inspection
       page.getByText('postgres downstream database connection pool at 100% saturation').first()
     ).toBeVisible();
 
-    // 5. Verify Incident Commander Decision section
-    await expect(page.getByText('Commander Decision & Root-Cause Synthesis')).toBeVisible();
+    // 5. Verify Incident Commander findings and calculated confidence in War-Room
+    await expect(page.getByText('Incident Commander').first()).toBeVisible();
     await expect(
-      page.getByText('PostgreSQL connection pool exhaustion caused by unclosed connection leak.').first()
+      page.locator('text=PostgreSQL connection pool exhaustion caused by unclosed connection leak').first()
     ).toBeVisible();
-    await expect(page.locator('text=92%').first()).toBeVisible();
+    await expect(page.locator('text=Confidence: 92%').first()).toBeVisible();
 
     // 6. Navigate to Decision tab to inspect human-in-the-loop mitigation details
     await page.getByRole('button', { name: 'Decision' }).click();
-    await expect(page.getByText('Human-in-the-Loop Safety Gate')).toBeVisible();
+    await expect(page.getByText('Human Operator Confirmation (Safety Gate)')).toBeVisible();
+    await expect(page.getByText('Probable Root Cause Assessment')).toBeVisible();
+    await expect(page.getByText('Mitigation Governance & Safety')).toBeVisible();
     await expect(page.locator('button:has-text("Approve & Execute Mitigation")')).toBeVisible();
     await expect(page.locator('button:has-text("Escalate to Senior SRE")')).toBeVisible();
 
     // 7. Navigate to Blackboard tab to verify evidence items
     await page.getByRole('button', { name: 'Blackboard' }).click();
-    await expect(page.getByText('Incident Shared Blackboard')).toBeVisible();
+    await expect(page.getByText('Posted Evidence Registry')).toBeVisible();
     await expect(page.locator('text=INC-INTERACT-001-EV-01').first()).toBeVisible();
   });
 });

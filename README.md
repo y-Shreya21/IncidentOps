@@ -118,10 +118,11 @@ frontend/tests/e2e/
 ```
 
 ### Measured Quality & Code Coverage Metrics
-- **Pytest Backend Tests**: **94 passed** in **1.67 seconds** (0 failures).
-- **Playwright E2E Tests**: **4 passed** in **2.80 seconds** (0 failures).
-- **Total Automated Tests**: **98 passed**.
+- **Pytest Backend Tests**: **94 passed** in **1.68 seconds** (0 failures).
+- **Playwright E2E Tests**: **8 passed** in **4.20 seconds** across 5 test specs (0 failures).
+- **Total Automated Tests**: **102 passed**.
 - **Backend Statement Coverage**: **92%** across all packages (`api`, `core`, `agents`, `tools`, `security`).
+- **Comprehensive Guide**: See [docs/testing.md](docs/testing.md) for full testing architecture and instructions.
 
 | Module | Statements | Missing | Coverage |
 |---|---|---|---|
@@ -190,8 +191,21 @@ python -m pytest -v tests/api/test_auth_bypass_defect.py
 ### Running Playwright E2E Browser Tests
 ```bash
 cd frontend
+
+# Run headlessly in parallel
 npm run test:e2e
+
+# Run with visible browser window (headed mode)
+npm run test:e2e:headed
+
+# Open interactive Playwright UI mode
+npm run test:e2e:ui
+
+# View HTML test execution report
+npm run test:e2e:report
 ```
+
+For full details on E2E scenarios, fixtures, and CI configuration, see [docs/testing.md](docs/testing.md).
 
 ### Running Backend API & Frontend Locally
 1. Start FastAPI Backend:

@@ -47,18 +47,17 @@ test.describe('Scenario 4: Authentication & Role Permissions (RBAC)', () => {
 
     // 2. Navigate to Settings & RBAC tab
     await page.getByRole('button', { name: 'Settings & RBAC' }).click();
-    await expect(page.getByText('Security & RBAC Matrix')).toBeVisible();
+    await expect(page.getByText('Role Permission Enforcement Matrix')).toBeVisible();
 
     // 3. Switch active persona to Stakeholder (read-only observer)
-    const stakeholderRadio = page.locator('input[value="Stakeholder"]');
-    await stakeholderRadio.check();
+    await page.locator('text=Read-only Stakeholder').click();
 
     // 4. Verify navbar badge dynamically updates to Stakeholder
     await expect(page.locator('span:has-text("Stakeholder")').first()).toBeVisible();
 
     // 5. Navigate to Decision tab
     await page.getByRole('button', { name: 'Decision' }).click();
-    await expect(page.getByText('Human-in-the-Loop Safety Gate')).toBeVisible();
+    await expect(page.getByText('Human Operator Confirmation (Safety Gate)')).toBeVisible();
 
     // 6. Attempt to trigger mitigation approval as Stakeholder
     const approveButton = page.locator('button:has-text("Approve & Execute Mitigation")');
@@ -79,8 +78,7 @@ test.describe('Scenario 4: Authentication & Role Permissions (RBAC)', () => {
 
     // 9. Switch persona to Administrator and execute approval
     await page.getByRole('button', { name: 'Settings & RBAC' }).click();
-    const adminRadio = page.locator('input[value="Administrator"]');
-    await adminRadio.check();
+    await page.locator('text=System Administrator').click();
     await expect(page.locator('span:has-text("Administrator")').first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Decision' }).click();
