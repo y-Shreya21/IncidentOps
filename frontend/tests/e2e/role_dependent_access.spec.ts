@@ -29,19 +29,25 @@ test.describe('Role-Dependent Access Control (RBAC) & Safety Gates (Layer 6 & 1)
   };
 
   test('should update active persona in Settings and enforce RBAC safety gate', async ({ page }) => {
+    await page.route('**/api/v1/auth/login', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          access_token: 'mock-jwt-token',
+          token_type: 'bearer',
+          username: 'stakeholder',
+          role: 'Stakeholder',
+          expires_in_minutes: 1440,
+        }),
+      });
+    });
+
     await page.route('**/api/v1/health', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ status: 'healthy', service: 'AI IncidentOps API', version: '1.0.0' }),
-      });
-    });
-
-    await page.route('**/api/v1/auth/login', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ access_token: 'stakeholder-jwt-token', token_type: 'bearer' }),
       });
     });
 
@@ -75,22 +81,22 @@ test.describe('Role-Dependent Access Control (RBAC) & Safety Gates (Layer 6 & 1)
     await page.goto('/');
 
     // 1. Verify initial role in Navbar
-    await expect(page.locator('text=IncidentResponder')).toBeVisible();
+    await expect(page.locator('span:has-text("IncidentResponder")').first()).toBeVisible();
 
     // 2. Navigate to Settings & RBAC tab
-    await page.locator('button:has-text("Settings & RBAC")').click();
-    await expect(page.locator('text=Settings & Access Management (RBAC)')).toBeVisible();
+    await page.locator('nav button:has-text("Settings & RBAC")').click();
+    await expect(page.locator('text=Settings & Access Management (RBAC)').first()).toBeVisible();
 
     // 3. Switch persona to Read-only Stakeholder
     const stakeholderCard = page.locator('div:has-text("Read-only Stakeholder")').last();
     await stakeholderCard.click();
 
     // 4. Verify active role badge updates in Navbar to Stakeholder
-    await expect(page.locator('text=Stakeholder').first()).toBeVisible();
+    await expect(page.locator('span:has-text("Stakeholder")').first()).toBeVisible();
 
-    // 5. Navigate to Commander Decision tab
-    await page.locator('button:has-text("Commander Decision")').click();
-    await expect(page.locator('text=INC-RBAC-001')).toBeVisible();
+    // 5. Navigate to Decision tab
+    await page.locator('nav button:has-text("Decision")').click();
+    await expect(page.locator('text=Mitigation Governance & Safety').first()).toBeVisible();
 
     // 6. Attempt to trigger Approve Mitigation as Stakeholder
     const approveButton = page.locator('button:has-text("Approve & Execute Mitigation")');

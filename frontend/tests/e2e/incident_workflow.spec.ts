@@ -62,19 +62,25 @@ test.describe('Incident Investigation & Multi-Agent War-Room Workflow (Layer 3 &
   }) => {
     let simulationTriggered = false;
 
+    await page.route('**/api/v1/auth/login', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          access_token: 'mock-jwt-token',
+          token_type: 'bearer',
+          username: 'commander',
+          role: 'IncidentResponder',
+          expires_in_minutes: 1440,
+        }),
+      });
+    });
+
     await page.route('**/api/v1/health', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ status: 'healthy', service: 'AI IncidentOps API', version: '1.0.0' }),
-      });
-    });
-
-    await page.route('**/api/v1/auth/login', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ access_token: 'mock-jwt-token', token_type: 'bearer' }),
       });
     });
 
@@ -109,31 +115,32 @@ test.describe('Incident Investigation & Multi-Agent War-Room Workflow (Layer 3 &
     await page.goto('/');
 
     // Verify initial overview page is visible
-    await expect(page.locator('text=Interactive Simulation Sandboxes')).toBeVisible();
+    await expect(page.locator('text=Quick Failure Scenario Simulator').first()).toBeVisible();
 
-    // Trigger Database Failure simulation
-    const dbSimulateButton = page.locator('button:has-text("Database Pool Exhaustion")');
+    // Trigger Scenario A: DB Outage simulation
+    const dbSimulateButton = page.locator('button:has-text("Scenario A: DB Outage")');
     await expect(dbSimulateButton).toBeVisible();
     await dbSimulateButton.click();
 
     // Verify automatic transition to the Agent War-Room tab
-    await expect(page.locator('text=Autonomous Multi-Agent War-Room').first()).toBeVisible();
+    await expect(page.locator('text=Multi-Agent Operations Room').first()).toBeVisible();
 
-    // Verify incident ID and service badge
-    await expect(page.locator('text=INC-E2E-001')).toBeVisible();
-    await expect(page.locator('text=payment-api')).toBeVisible();
+    // Verify incident ID and agent synchronization badge
+    await expect(page.locator('span:has-text("INC-E2E-001")').first()).toBeVisible();
+    await expect(page.locator('text=All 6 Agents Synchronized')).toBeVisible();
+    await expect(page.locator('text=Logs Agent').first()).toBeVisible();
 
     // Verify Agent investigation findings are displayed
-    await expect(page.locator('text=LOG-001-001')).toBeVisible();
+    await expect(page.locator('text=LOG-001-001').first()).toBeVisible();
     await expect(page.locator('text=psycopg2.OperationalError').first()).toBeVisible();
-    await expect(page.locator('text=DEP-001-001')).toBeVisible();
+    await expect(page.locator('text=DEP-001-001').first()).toBeVisible();
 
-    // Navigate to Commander Decision tab
-    await page.locator('button:has-text("Commander Decision")').click();
+    // Navigate to Decision tab
+    await page.locator('nav button:has-text("Decision")').click();
 
     // Verify Commander Decision page renders root cause and 92% confidence
-    await expect(page.locator('text=92%')).toBeVisible();
+    await expect(page.locator('text=92%').first()).toBeVisible();
     await expect(page.locator('text=PostgreSQL connection pool exhaustion').first()).toBeVisible();
-    await expect(page.locator('text=RESTART')).toBeVisible();
+    await expect(page.locator('text=RESTART').first()).toBeVisible();
   });
 });

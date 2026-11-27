@@ -2,19 +2,25 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Validation & Error States (Layer 1 & 4)', () => {
   test.beforeEach(async ({ page }) => {
+    await page.route('**/api/v1/auth/login', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          access_token: 'mock-jwt-token',
+          token_type: 'bearer',
+          username: 'commander',
+          role: 'IncidentResponder',
+          expires_in_minutes: 1440,
+        }),
+      });
+    });
+
     await page.route('**/api/v1/health', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ status: 'healthy', service: 'AI IncidentOps API', version: '1.0.0' }),
-      });
-    });
-
-    await page.route('**/api/v1/auth/login', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ access_token: 'mock-jwt-token', token_type: 'bearer' }),
       });
     });
 
@@ -45,14 +51,14 @@ test.describe('Validation & Error States (Layer 1 & 4)', () => {
 
     await page.goto('/');
 
-    // Navigate to Management tab
-    await page.locator('button:has-text("Management")').click();
+    // Navigate to Incidents (management) tab
+    await page.locator('nav button:has-text("Incidents")').click();
 
     // Verify Management page loaded
-    await expect(page.locator('text=Manual Alert Ingestion')).toBeVisible();
+    await expect(page.locator('text=Ingest Production Alert').first()).toBeVisible();
 
-    // Fill in partial form (missing service if bypassed or submitting)
-    const submitButton = page.locator('button:has-text("Ingest Alert & Trigger War-Room")');
+    // Submit alert form
+    const submitButton = page.locator('button:has-text("Ingest Alert to War-Room")');
     await expect(submitButton).toBeVisible();
     await submitButton.click();
 
