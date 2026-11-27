@@ -88,6 +88,10 @@ class CommanderTools:
         # Bound confidence between 0.0 and 1.0
         confidence = max(0.0, min(1.0, confidence))
 
+        decision_status = decision_data.get("decision_status", "recommended")
+        if decision_status not in ("recommended", "escalated", "insufficient_evidence"):
+            decision_status = "recommended"
+
         # Enforce safety invariant: confidence <= 0.35 mandates hold_and_escalate
         if confidence <= 0.35:
             decision_status = "insufficient_evidence"
@@ -100,6 +104,7 @@ class CommanderTools:
                 escalation_required = True
                 incident_status = IncidentStatus.ESCALATED
             else:
+                escalation_required = False
                 incident_status = IncidentStatus.MITIGATING
 
         decision = CommanderDecision(

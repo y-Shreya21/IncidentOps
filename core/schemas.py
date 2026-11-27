@@ -74,7 +74,7 @@ class CommanderDecision(BaseModel):
     decision_reason: str
     decision_status: str  # recommended, escalated, insufficient_evidence
     incident_status: IncidentStatus
-    confidence: float
+    confidence: float = Field(ge=0.0, le=1.0)
     escalation_required: bool = False
     timestamp: Optional[str] = None
 
