@@ -116,12 +116,11 @@ def decode_access_token(token: str) -> TokenData:
 
 def get_current_user(token: Optional[str] = Depends(oauth2_scheme)) -> UserAuth:
     """FastAPI dependency to extract the current authenticated user."""
-    # Default to IncidentResponder if no token is provided in local dev mode
     if not token:
-        return UserAuth(
-            username="default_operator",
-            role=ROLE_RESPONDER,
-            email="operator@incidentops.internal"
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication credentials were not provided",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     token_data = decode_access_token(token)
     user = SEED_USERS.get(token_data.username)

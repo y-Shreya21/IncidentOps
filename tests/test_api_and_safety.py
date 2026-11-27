@@ -184,14 +184,17 @@ def test_api_approve_mitigation():
         "target_service": "postgres",
         "notes": "Verified connection drop. Operator authorized restart."
     }
-    appr_res = client.post(f"/api/v1/incidents/{inc_id}/approve", json=approve_payload)
+    auth_header = {
+        "Authorization": f"Bearer {create_access_token({'sub': 'commander', 'username': 'commander', 'role': ROLE_RESPONDER})}"
+    }
+    appr_res = client.post(f"/api/v1/incidents/{inc_id}/approve", json=approve_payload, headers=auth_header)
     assert appr_res.status_code == 200
     appr_data = appr_res.json()
     assert appr_data["status"] == "approved"
     assert appr_data["action"] == "restart"
 
     # Verify Blackboard incident status transitioned to MITIGATED
-    get_res = client.get(f"/api/v1/incidents/{inc_id}")
+    get_res = client.get(f"/api/v1/incidents/{inc_id}", headers=auth_header)
     assert get_res.status_code == 200
     assert get_res.json()["status"] == "mitigated"
 
@@ -204,16 +207,23 @@ def test_api_escalate_incident():
         "severity": "high",
         "description": "Escalation test"
     }
+    auth_header = {
+        "Authorization": f"Bearer {create_access_token({'sub': 'commander', 'username': 'commander', 'role': ROLE_RESPONDER})}"
+    }
     alert_res = client.post("/api/v1/incidents/alert", json=payload)
     assert alert_res.status_code == 200
     inc_id = alert_res.json()["incident_id"]
 
-    esc_res = client.post(f"/api/v1/incidents/{inc_id}/escalate", json={"notes": "Paged secondary on-call"})
+    esc_res = client.post(
+        f"/api/v1/incidents/{inc_id}/escalate",
+        json={"notes": "Paged secondary on-call"},
+        headers=auth_header
+    )
     assert esc_res.status_code == 200
     assert esc_res.json()["status"] == "escalated"
 
     # Verify Blackboard incident status transitioned to ESCALATED
-    get_res = client.get(f"/api/v1/incidents/{inc_id}")
+    get_res = client.get(f"/api/v1/incidents/{inc_id}", headers=auth_header)
     assert get_res.status_code == 200
     assert get_res.json()["status"] == "escalated"
 

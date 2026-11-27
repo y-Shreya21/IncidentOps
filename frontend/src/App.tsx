@@ -20,6 +20,11 @@ export const App: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const handleRoleChange = (newRole: UserRole) => {
+    setRole(newRole);
+    api.setActiveRole(newRole);
+  };
+
   const fetchIncidents = async () => {
     setLoading(true);
     try {
@@ -201,7 +206,7 @@ export const App: React.FC = () => {
 
         {activeTab === 'postmortem' && <PostmortemPage incident={selectedIncident} />}
 
-        {activeTab === 'settings' && <SettingsPage role={role} onRoleChange={setRole} />}
+        {activeTab === 'settings' && <SettingsPage role={role} onRoleChange={handleRoleChange} />}
       </main>
 
       <footer className="border-t border-slate-900 bg-slate-950 py-4 text-center text-xs text-slate-600">

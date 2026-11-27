@@ -1,6 +1,40 @@
-import { IncidentState, PostmortemReport, TimelineEvent, Severity } from '../types';
+import { IncidentState, PostmortemReport, TimelineEvent, Severity, UserRole } from '../types';
 
 const API_BASE = '/api/v1';
+
+let activeRole: UserRole = 'IncidentResponder';
+const cachedTokens: Partial<Record<UserRole, string>> = {};
+
+const ROLE_CREDENTIALS: Record<UserRole, { username: string; pass: string }> = {
+  Administrator: { username: 'admin', pass: 'AdminSecret2026!' },
+  IncidentResponder: { username: 'commander', pass: 'CommanderSecret2026!' },
+  SREEngineer: { username: 'sre', pass: 'SreSecret2026!' },
+  Stakeholder: { username: 'stakeholder', pass: 'StakeholderSecret2026!' },
+};
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  if (!cachedTokens[activeRole]) {
+    const creds = ROLE_CREDENTIALS[activeRole];
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: creds.username, password: creds.pass }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        cachedTokens[activeRole] = data.access_token;
+      }
+    } catch (e) {
+      console.warn('Failed to obtain auth token for role:', activeRole, e);
+    }
+  }
+  const headers: Record<string, string> = {};
+  if (cachedTokens[activeRole]) {
+    headers['Authorization'] = `Bearer ${cachedTokens[activeRole]}`;
+  }
+  return headers;
+}
 
 function parseApiError(errData: any, defaultMsg: string): string {
   if (!errData) return defaultMsg;
@@ -22,6 +56,10 @@ function parseApiError(errData: any, defaultMsg: string): string {
 }
 
 export const api = {
+  setActiveRole(role: UserRole) {
+    activeRole = role;
+  },
+
   async getHealth(): Promise<{ status: string; service: string; version: string }> {
     try {
       const res = await fetch(`${API_BASE}/health`);
@@ -34,7 +72,10 @@ export const api = {
 
   async listIncidents(): Promise<IncidentState[]> {
     try {
-      const res = await fetch(`${API_BASE}/incidents`);
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(`${API_BASE}/incidents`, {
+        headers: authHeaders,
+      });
       if (!res.ok) throw new Error('Failed to fetch incidents');
       return await res.json();
     } catch (e) {
@@ -45,7 +86,10 @@ export const api = {
 
   async getIncident(incidentId: string): Promise<IncidentState | null> {
     try {
-      const res = await fetch(`${API_BASE}/incidents/${incidentId}`);
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(`${API_BASE}/incidents/${incidentId}`, {
+        headers: authHeaders,
+      });
       if (!res.ok) return null;
       return await res.json();
     } catch {
@@ -60,13 +104,17 @@ export const api = {
     timestamp?: string;
     description: string;
   }): Promise<PostmortemReport> {
+    const authHeaders = await getAuthHeaders();
     const body = {
       ...payload,
       timestamp: payload.timestamp || new Date().toISOString(),
     };
     const res = await fetch(`${API_BASE}/incidents/alert`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
       body: JSON.stringify(body),
     });
     if (!res.ok) {
@@ -77,8 +125,10 @@ export const api = {
   },
 
   async triggerSimulation(scenario: string): Promise<any> {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch(`${API_BASE}/simulate/${scenario}?auto_respond=true`, {
       method: 'POST',
+      headers: authHeaders,
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: 'Simulation failed' }));
@@ -89,7 +139,10 @@ export const api = {
 
   async getTimeline(incidentId: string): Promise<TimelineEvent[]> {
     try {
-      const res = await fetch(`${API_BASE}/incidents/${incidentId}/timeline`);
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(`${API_BASE}/incidents/${incidentId}/timeline`, {
+        headers: authHeaders,
+      });
       if (!res.ok) return [];
       return await res.json();
     } catch {
@@ -99,7 +152,10 @@ export const api = {
 
   async getPostmortem(incidentId: string): Promise<PostmortemReport | null> {
     try {
-      const res = await fetch(`${API_BASE}/incidents/${incidentId}/postmortem`);
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(`${API_BASE}/incidents/${incidentId}/postmortem`, {
+        headers: authHeaders,
+      });
       if (!res.ok) return null;
       return await res.json();
     } catch {
@@ -108,9 +164,13 @@ export const api = {
   },
 
   async approveMitigation(incidentId: string, action: string, targetService: string): Promise<any> {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch(`${API_BASE}/incidents/${incidentId}/approve`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
       body: JSON.stringify({ action, target_service: targetService }),
     });
     if (!res.ok) {
@@ -121,9 +181,13 @@ export const api = {
   },
 
   async escalateIncident(incidentId: string, notes?: string): Promise<any> {
+    const authHeaders = await getAuthHeaders();
     const res = await fetch(`${API_BASE}/incidents/${incidentId}/escalate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
       body: JSON.stringify({ notes: notes || 'Manually escalated to Senior SRE team' }),
     });
     if (!res.ok) {
