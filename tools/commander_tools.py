@@ -78,28 +78,40 @@ class CommanderTools:
                 "decision": None
             }
 
-        # Ensure recommendation status
-        decision_status = decision_data.get("decision_status", "recommended")
-        if decision_status not in ("recommended", "escalated", "insufficient_evidence"):
-            decision_status = "recommended"
+        # Validate and parse confidence
+        raw_confidence = decision_data.get("confidence", 0.85)
+        try:
+            confidence = float(raw_confidence)
+        except (ValueError, TypeError):
+            confidence = 0.35
 
-        escalation_required = bool(decision_data.get("escalation_required", False))
-        if decision_status in ("escalated", "insufficient_evidence"):
+        # Bound confidence between 0.0 and 1.0
+        confidence = max(0.0, min(1.0, confidence))
+
+        # Enforce safety invariant: confidence <= 0.35 mandates hold_and_escalate
+        if confidence <= 0.35:
+            decision_status = "insufficient_evidence"
+            mitigation_decision = "hold_and_escalate"
             escalation_required = True
             incident_status = IncidentStatus.ESCALATED
         else:
-            incident_status = IncidentStatus.MITIGATING
+            mitigation_decision = decision_data["mitigation_decision"]
+            if decision_status in ("escalated", "insufficient_evidence"):
+                escalation_required = True
+                incident_status = IncidentStatus.ESCALATED
+            else:
+                incident_status = IncidentStatus.MITIGATING
 
         decision = CommanderDecision(
             incident_id=decision_data["incident_id"],
             likely_root_cause=decision_data["likely_root_cause"],
             root_cause_evidence=decision_data.get("root_cause_evidence", []),
-            mitigation_decision=decision_data["mitigation_decision"],
+            mitigation_decision=mitigation_decision,
             target_service=decision_data.get("target_service", "unknown"),
             decision_reason=decision_data["decision_reason"],
             decision_status=decision_status,
             incident_status=incident_status,
-            confidence=float(decision_data.get("confidence", 0.85)),
+            confidence=confidence,
             escalation_required=escalation_required
         )
 
